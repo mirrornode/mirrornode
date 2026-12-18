@@ -2,7 +2,7 @@
 
 **Status: synthetic-only, local, not deployed, not submitted.** Every record this server returns comes from `fixtures/synthetic-v0.1.json`, and the loader refuses any file not marked `data_classification: "SYNTHETIC"`.
 
-This is a minimal vertical slice for Operation Double Gate, Workstream B: one MCP server (Streamable HTTP, stateless, `POST /mcp`) exposing ten read-only tools across four proposed capability surfaces, with OAuth resource-server checks and hash-chained evidence receipts.
+This is a minimal vertical slice for Operation Double Gate, Workstream B: one MCP server (Streamable HTTP, stateless, `POST /mcp`) exposing ten read-only tools in v0.1 across four proposed capability surfaces, with OAuth resource-server checks and hash-chained evidence receipts.
 
 v0.2 (20 Nov 2026) adds a read-only Engagement Desk for the OpenAI integration handoff (Phase B and the read half of Phase C): an Operator view and a client view, each with its own MCP Apps widget template. See "Engagement Desk" below.
 

@@ -65,7 +65,7 @@ UI component via the MCP Apps standard (`_meta.ui.resourceUri`, MIME `text/html;
 
 ## 2. What was built (B2/B3)
 
-`integrations/openai-mcp-suite/` — TypeScript, `@modelcontextprotocol/sdk` 1.32.2 low-level `Server`, Express, `jose`, `zod` 4.6.7. Stateless Streamable HTTP with JSON responses. Ten read-only tools (see README). 29 tests pass locally with vitest 5.1.1 on Node 22. `npm audit`: 0 vulnerabilities. Output-schema validation was confirmed to fail on a deliberately broken result (mutation check, reverted).
+`integrations/openai-mcp-suite/` — TypeScript, `@modelcontextprotocol/sdk` 1.32.2 low-level `Server`, Express, `jose`, `zod` 4.6.7. Stateless Streamable HTTP with JSON responses. Twelve read-only tools: ten from v0.1 and two Engagement Desk tools from v0.2 (see README). 43 tests in 4 files pass at f469d2f with vitest 5.1.1 on Node v22.23.5 (1 Dec 2026). `npm audit` reports 1 critical package, cross-spawn 7.0.6, pulled in by `@modelcontextprotocol/sdk` 1.32.2 (`^7.0.5`). The advisories against it are GHSA-ghv9-86vm-4v8m (critical), GHSA-m6qr-m48x-3xhh (high) and GHSA-w3gc-668g-rf8f (high), all described as Windows-only. They await THOTH review; this commit makes no dependency change. Output-schema validation was confirmed to fail on a deliberately broken result (mutation check, reverted).
 
 The ChatGPT leg is simulated by the MCP SDK client. No ChatGPT session was connected, because that needs a public endpoint.
 
@@ -87,6 +87,8 @@ Draft only: `distribution/draft-plugin/.codex-plugin/plugin.json` and `.mcp.json
 | lattice_get_record | suite:lattice.read | records, contradictions | none | none | none |
 | lattice_list_contradictions | suite:lattice.read | records, contradictions | none (never resolves) | none | Resolution owner per record |
 | lattice_check_receipt_chain | suite:lattice.read | receipts (own only) | none | none | none |
+| desk_get_operator_view | suite:desk.operator | engagements (all synthetic), milestones, evidence, pending approvals, internal notes | none (nothing can be approved from it) | none | none |
+| client_get_engagement | client:engagement.read | the one engagement bound to the token's `mn_client_id`, client-safe projection only | none | none | none |
 
 The only side effect of any call is appending its own receipt.
 
@@ -105,7 +107,7 @@ The only side effect of any call is appending its own receipt.
 
 ## 7. Test results
 
-29/29 passing (vitest 5.1.1, Node 22.23.5, 18 Nov 2026). Groups: auth (13), contract and fixtures (5), journey, failure cases and CG-0032 failure mapping (11). Full list in the draft PR description.
+43/43 passing in 4 test files (vitest 5.1.1, Node v22.23.5, npm 10.9.9, exact head f469d2f, 1 Dec 2026). The 18 Nov breakdown (29 tests in three groups) is superseded; regenerate per-group counts from a verbose run before citing them. Later heads carry their own receipts; see section 12.
 
 ## 8. Deployment prerequisites (not authorized in this task)
 
@@ -143,3 +145,19 @@ Public HTTPS host with a stable `/mcp` URL and verified domain; DNS-rebinding/ho
 - Package not wired into CI.
 - Node role framing in this slice (THEIA coordination, THOTH security) follows the Operation Double Gate brief and differs from `SYSTEM_CONTRACT.md` (THEIA "Witness & Observation", THOTH "Services & Health"); LATTICE has no registry row there. Recorded, not reconciled.
 - The Osiris $149 offer cannot be sold or linked for checkout from inside a ChatGPT plugin under current commerce rules.
+
+## 12. Local qualification receipts
+
+Both receipts below are local qualification only. Neither is a ChatGPT invocation, a directory approval or a publication.
+
+**Exact-head tests, f469d2f (1 Dec 2026).** `npm ci && npm test` on a `git archive` export: 4 files, 43 passed, exit 0, Node v22.23.5, npm 10.9.9. Lockfile unchanged.
+
+**MCP Inspector, f469d2f (18 Dec 2026, 10:37 UTC).** Inspector 2.17.0 in CLI mode against `node dist/src/main.js` on 127.0.0.1:7781, synthetic fixtures and the 15-minute dev token.
+
+- tools/list: 12 tools, each `readOnlyHint: true`, `destructiveHint: false`, `openWorldHint: false`, with an output schema.
+- Two widget resources, `text/html;profile=mcp-app`, empty `connectDomains` and `resourceDomains`; only the two Desk tools link a widget.
+- 11 positive calls succeeded; the receipt chain checked consistent over 9 receipts.
+- Failure cases behaved as designed: unbound client token gives `unavailable/SOURCE_UNREADABLE`; unknown id `unavailable/SOURCE_MISSING`; path-like id `unsupported/SCHEMA_UNSUPPORTED`; unknown tool refused; no or invalid token gives 401 with `resource_metadata`; GET `/mcp` gives 405.
+- Schema portability (`--strict`): 0 errors, 5 warnings in 4 tools. Nullable fields are typed `["string","null"]` in `theia_get_workstream_status` (`gates[].evidence_ref`), `theia_build_handoff_record` (`open_gates[].evidence_ref`), `ptah_propose_repair` (`reason_if_none`) and `thoth_get_disposition` (`recorded_by`, `recorded_at`). Legal JSON Schema, but less portable; left for implementation review.
+- Not covered: scope-limited tokens (the dev token carries every scope; unit tests cover scope denial), a client-bound token, ChatGPT protocol negotiation and widget rendering in ChatGPT.
+- Shutdown discrepancy: the first run's script stopped its wrapper shell, not the server process, which stayed up on loopback until 10:38:23 UTC and was then stopped by hand. The second run stopped cleanly.
